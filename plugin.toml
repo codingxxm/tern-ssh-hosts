@@ -1,0 +1,17 @@
+schema = 1
+id = "tern-ssh-hosts"
+name = "SSH Hosts"
+version = "0.1.4"
+icon = "server"
+description = "Manage SSH profiles and jump hosts, test connections, and open terminals from a searchable window."
+window = "window.luau"
+locales = "locales"
+default_locale = "en"
+
+[ui.main]
+entry = "ui.luau"
+styles = ["ui.css"]
+
+[l10n.zh]
+name = "SSH 主机"
+description = "管理 SSH 主机和跳板机，测试连接，并通过可搜索的浮窗快速打开终端。"
