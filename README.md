@@ -4,6 +4,8 @@ A community plugin for [Tern](https://stencil.so/tern) inspired by [Tabby](https
 
 [简体中文](README.zh-CN.md)
 
+![SSH Hosts manager with grouped example hosts and the selected production server’s jump-host route](docs/screenshots/host-manager.png)
+
 ## Install and use
 
 Install from GitHub on the desktop computer running Tern. OpenSSH must be available locally (`ssh.exe` on Windows).
@@ -25,6 +27,8 @@ Press **Ctrl+Cmd+J** on macOS or **Ctrl+Alt+J** on Windows/Linux to open the man
 - **Connect:** Choose a saved host to open a terminal tab named after its profile. SSH handles the authentication and host key prompts in that terminal.
 - **Test:** Run a noninteractive SSH connection and authentication check. Hosts that require a password, passphrase, or first-time host key confirmation may need to be opened with **Connect** to complete interactive authentication.
 - **Delete:** Remove saved connection profiles from the local list.
+
+![Editing an example SSH host with its group, address, key and jump host settings](docs/screenshots/edit-host.png)
 
 ## How it works
 
