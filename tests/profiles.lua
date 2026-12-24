@@ -27,11 +27,34 @@ local function find(id)
 end
 
 assert(#p.load() == 0)
-local direct = assert(p.save({name = "主机 A ", host = " test.example.org ", user = "alice", group = "Lab"}))
+local direct = assert(p.save({name = "主机 A ", host = " test.example.org ", user = "alice", group = "Lab",
+    password = "must-never-be-stored", clearPassword = true}))
 assert(direct.host == "test.example.org" and direct.name == "主机 A" and direct.port == 22)
 assert(direct.jump == "" and direct.identity == "" and direct.bastion == false)
+assert(direct.hasPassword == false and direct.multiplex == true)
+assert(direct.password == nil and direct.clearPassword == nil)
+assert(data[1].password == nil and data[1].clearPassword == nil)
 assert(find(direct.id).group == "Lab")
 assert(#p.load() == 1)
+
+-- Backward compatibility: legacy records lacking hasPassword/multiplex load cleanly.
+data[1].hasPassword = nil
+data[1].multiplex = nil
+local legacyLoaded = assert(p.load())
+assert(legacyLoaded[1].hasPassword == false and legacyLoaded[1].multiplex == true)
+
+-- prepareSave validates and allocates an ID without touching KV.
+local beforePrep = writes
+local prepared, isNew = assert(p.prepareSave({
+    name = "Prepared", host = "prep.example", hasPassword = true, multiplex = false,
+}))
+assert(isNew == true and prepared.id ~= "" and prepared.hasPassword == true and prepared.multiplex == false)
+assert(writes == beforePrep)
+local savedPrepared = assert(p.save({
+    id = prepared.id, name = "Prepared", host = "prep.example", hasPassword = true, multiplex = false,
+}, {allowNewId = true}))
+assert(savedPrepared.id == prepared.id and savedPrepared.hasPassword == true and savedPrepared.multiplex == false)
+assert(p.delete(prepared.id))
 local a = assert(p.save({name = "Gateway", host = "[2001:db8::a]", port = " 2201 ", bastion = true,
     identity = "~/.ssh/a key", user = "jump"}))
 local b = assert(p.save({name = "Intermediate", host = "192.0.2.2", bastion = true, jump = a.id,
@@ -71,6 +94,8 @@ for _, case in ipairs({
     {"identity", '/tmp/key"\nHost *', "invalid_identity"},
     {"identity", "/tmp/${HOME}/key", "invalid_identity"},
     {"bastion", "true", "invalid_bastion"},
+    {"hasPassword", "yes", "invalid_has_password"},
+    {"multiplex", "no", "invalid_multiplex"},
 }) do
     local draft = {name = "Bad", host = "localhost", port = 22}
     draft[case[1]] = case[2]

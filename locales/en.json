@@ -23,6 +23,7 @@
   "test_host_changed": "Host key changed. Verify the server fingerprint before updating known_hosts.",
   "test_host_key": "Host key is unverified. Use Connect to verify the fingerprint interactively.",
   "test_auth": "Non-interactive authentication failed. Use Connect for password or key passphrase prompts.",
+  "test_auth_password": "Authentication failed. Check the saved password, private key, or username.",
   "test_dns": "Could not resolve the hostname.",
   "test_network": "Network connection failed or was refused.",
   "test_failed": "SSH login or remote command failed. Open a connection to see the SSH diagnostics.",
@@ -46,5 +47,14 @@
   "too_many_profiles": "The saved host limit has been reached.",
   "jump_too_deep": "This jump chain has too many hosts.",
   "invalid_bastion": "Jump host must be enabled or disabled.",
+  "invalid_has_password": "Invalid saved password state.",
+  "invalid_multiplex": "Connection sharing must be enabled or disabled.",
+  "invalid_password": "Password cannot contain line breaks or NUL bytes and must be under 4096 bytes.",
+  "secret_error": "Could not access the system keychain.",
+  "secret_unavailable": "System keychain storage is not available in this Tern environment.",
+  "secret_save_failed": "Could not save the password in the system keychain.",
+  "secret_read_failed": "Could not read the saved password from the system keychain. Check that your keychain is unlocked.",
+  "secret_delete_failed": "Could not remove the saved password from the system keychain.",
+  "windows_password_interactive": "Saved password auto-fill is supported on macOS and Linux. Enter the password in the SSH terminal.",
   "tab_name_failed": "SSH terminal opened. Could not name its tab."
 }

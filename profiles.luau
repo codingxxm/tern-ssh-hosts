@@ -1,5 +1,6 @@
 -- All profile records live in the plugin's local KV store.
--- No passwords or arbitrary command/SSH-option fields are persisted.
+-- Passwords are stored separately in tern.secrets (system keychain) and are
+-- never persisted in KV or SSH config snapshots.
 local tern = require("tern")
 local M = {}
 local MAX_PROFILES, MAX_CHAIN = 500, 16
@@ -113,9 +114,13 @@ local function normalize(draft)
     local jump = field(draft.jump, 64)
     if not jump or (jump ~= "" and not validId(jump)) then return nil, "invalid_jump" end
     if draft.bastion ~= nil and type(draft.bastion) ~= "boolean" then return nil, "invalid_bastion" end
+    if draft.hasPassword ~= nil and type(draft.hasPassword) ~= "boolean" then return nil, "invalid_has_password" end
+    if draft.multiplex ~= nil and type(draft.multiplex) ~= "boolean" then return nil, "invalid_multiplex" end
     local record = {
         id = draft.id, name = name, host = hostname, user = user, port = port,
         group = group, identity = identity, jump = jump, bastion = draft.bastion == true,
+        hasPassword = draft.hasPassword == true,
+        multiplex = draft.multiplex ~= false,
     }
     if type(draft.lastUsed) == "number" and draft.lastUsed >= 0 and draft.lastUsed < math.huge then
         record.lastUsed = draft.lastUsed
@@ -211,19 +216,26 @@ local function newId(records)
     return id
 end
 
-function M.save(draft)
+local function buildSave(draft, opts)
     local records, err = M.load()
     if not records then return nil, err end
     if type(draft) ~= "table" then return nil, "invalid_id" end
+    local allowNewId = type(opts) == "table" and opts.allowNewId == true
     local existing
     if draft.id ~= nil and draft.id ~= "" then
         if not validId(draft.id) then return nil, "invalid_id" end
         existing = M.find(records, draft.id)
-        if not existing then return nil, "profile_missing" end
+        if not existing and not allowNewId then return nil, "profile_missing" end
     end
     local copy = {}
     for k, v in pairs(draft) do copy[k] = v end
-    copy.id = existing and existing.id or newId(records)
+    if existing then
+        copy.id = existing.id
+    elseif allowNewId and draft.id ~= nil and draft.id ~= "" then
+        copy.id = draft.id
+    else
+        copy.id = newId(records)
+    end
     copy.lastUsed = existing and existing.lastUsed or nil
     local record
     record, err = normalize(copy)
@@ -236,8 +248,19 @@ function M.save(draft)
     if not existing then table.insert(updated, record) end
     updated, err = M.validateAll(updated)
     if not updated then return nil, err end
-    local ok
-    ok, err = persist(updated)
+    return record, updated, existing == nil
+end
+
+function M.prepareSave(draft)
+    local record, updated, isNew = buildSave(draft)
+    if not record then return nil, updated end
+    return record, isNew
+end
+
+function M.save(draft, opts)
+    local record, updated = buildSave(draft, opts)
+    if not record then return nil, updated end
+    local ok, err = persist(updated)
     if not ok then return nil, err end
     return record
 end

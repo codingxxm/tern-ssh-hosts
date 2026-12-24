@@ -23,6 +23,7 @@
   "test_host_changed": "主机密钥已变化，请核实服务器指纹后更新 known_hosts。",
   "test_host_key": "主机密钥尚未验证，请通过连接操作交互确认服务器指纹。",
   "test_auth": "非交互认证失败，请通过连接操作输入密码或密钥口令。",
+  "test_auth_password": "身份验证失败，请检查已保存的密码、私钥或用户名。",
   "test_dns": "无法解析主机名。",
   "test_network": "网络连接失败或连接被拒绝。",
   "test_failed": "SSH 登录或远端命令失败，请打开连接查看 SSH 诊断信息。",
@@ -46,5 +47,14 @@
   "too_many_profiles": "已达到可保存的主机数量上限。",
   "jump_too_deep": "跳板机链过长。",
   "invalid_bastion": "请选择是否将该主机设为跳板机。",
+  "invalid_has_password": "密码保存状态无效。",
+  "invalid_multiplex": "请选择是否启用连接复用。",
+  "invalid_password": "密码不能包含换行符或空字符，且长度不能超过 4096 字节。",
+  "secret_error": "无法访问系统钥匙串。",
+  "secret_unavailable": "当前 Tern 环境不支持系统钥匙串存储。",
+  "secret_save_failed": "无法将密码保存到系统钥匙串。",
+  "secret_read_failed": "无法从系统钥匙串读取已保存的密码，请确认钥匙串已解锁。",
+  "secret_delete_failed": "无法从系统钥匙串移除已保存的密码。",
+  "windows_password_interactive": "自动填充已保存密码仅支持 macOS 与 Linux，请在 SSH 终端内输入密码。",
   "tab_name_failed": "SSH 终端已打开，但无法设置标签页名称。"
 }

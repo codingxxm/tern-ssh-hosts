@@ -192,7 +192,7 @@
 }
 .sh-section-title { font-size: 12px; font-weight: 600; }
 .sh-fact { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
-.sh-fact-label { color: var(--t3); flex: 0 1 100px; min-width: 64px; font-size: 12px; }
+.sh-fact-label { color: var(--t3); flex: 0 1 116px; min-width: 64px; font-size: 12px; }
 .sh-fact-value { flex: 1; min-width: 0; overflow-wrap: anywhere; color: var(--t1); }
 .sh-test-line .sh-chip { max-width: none; }
 .sh-test-ok { color: var(--ok-ink); background: var(--ok-tint); }
@@ -249,12 +249,30 @@
     overflow-x: hidden;
     overflow-y: auto;
     gap: 10px;
-    padding: 1px 4px 4px 1px;
+    padding: 1px 12px 4px 1px;
 }
 .sh-form > * { flex-shrink: 0; }
 .sh-form-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.sh-field-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
+}
 .sh-field-label { color: var(--t2); font-size: 12px; font-weight: 550; }
 .sh-field-hint { margin-top: -5px; color: var(--t3); font-size: 11px; }
+.sh-password-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.sh-password-row .sh-field { flex: 1; min-width: 0; }
+.sh-inline-btn {
+    flex-shrink: 0;
+    height: 32px;
+    min-height: 32px;
+    padding: 0 9px;
+    font-size: 12px;
+}
+.sh-pw-saved { color: var(--ok-ink); background: var(--ok-tint); max-width: none; }
+.sh-pw-clearing { color: var(--warn-ink); background: var(--warn-tint); max-width: none; }
 .sh-form-pair, .sh-pair { display: flex; gap: 10px; }
 .sh-form-pair .sh-form-field { flex: 1; }
 .sh-pair .sh-form-field:first-child { flex: 1; }
@@ -276,7 +294,7 @@
     text-align: left;
 }
 .sh-select:focus-visible { outline: 1px solid var(--accent); border-color: var(--accent); }
-.sh-bastion-field { padding: 5px 0; }
+.sh-switch-field { padding: 4px 0; }
 .sh-form-foot {
     display: flex;
     justify-content: flex-end;
