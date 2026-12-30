@@ -6,6 +6,7 @@ local tabName, retry, tabReady = nil, nil, true
 local timers, cleanedDirs, toasts, unloadHandler = {}, {}, {}, nil
 local failSecretSet, failSecretGet, failKvSet = false, false, false
 local runtimePrepared = {}
+local paneClosed, hints = nil, {}
 
 local function awaitable(val, err)
     return {
@@ -39,10 +40,12 @@ local tern = {
         end,
     },
     fs={
-        exists=function() return false end,
-        remove=function(path) table.insert(cleanedDirs, path) end,
+        exists=function(path) return hints[path] ~= nil end,
+        read=function(path) return hints[path] end,
+        write=function(path, data) hints[path] = data end,
+        remove=function(path) hints[path] = nil; table.insert(cleanedDirs, path) end,
     },
-    json={array=function(v) return v end},
+    json={array=function(v) return v end,encode=function(v) return v end},
     ui={
         mount=function(id, spec) assert(id=="manager"); mounted=spec end,
         update=function(id, model) assert(mounted and id=="manager"); mounted.model=model end,
@@ -70,6 +73,7 @@ local tern = {
     chrome={status=function(fn) assert(fn()[1].command=="plugin.tern-ssh-hosts.manage") end},
     on=function(ev, fn)
         if ev == "unload" then unloadHandler = fn end
+        if ev == "pane_closed" then paneClosed = fn end
     end,
 }
 package.loaded.tern=tern
@@ -93,7 +97,8 @@ package.loaded["./ssh"]={
                 cmd = "env SSH_ASKPASS=" .. opts.askpassPath .. " fixture " .. id
             end
         end
-        return {argv={"fixture",id,tostring(#chain)}, command=cmd, env=env, timeout_ms=23000}
+        return {argv={"fixture",id,tostring(#chain)}, command=cmd, env=env, timeout_ms=23000,
+                chain=chain, alias="tern-ssh-"..id, path="/fixture/ssh-connect-"..string.rep("a",64)..".config"}
     end,
 }
 
@@ -215,6 +220,30 @@ action("deleteConfirm",gateway)
 assert(mounted.model.notice.text=="profile_in_use")
 assert(#mounted.model.profiles==2)
 assert(secrets[askpass.secretKey(gateway)] == "gw-secret-2")
+
+-- 8b. Production overrides limited queries. Only this pane gets the route hint.
+action("edit",target)
+action("field:askPolicy","restricted")
+action("field:production","1")
+assert(mounted.model.form.askPolicy=="ask")
+action("field:askPolicy","chat")
+action("save")
+action("connect",target)
+local hintPath = "/tmp/tern-test-data/ask-pane-42.json"
+local hint = assert(hints[hintPath])
+assert(hint.version==1 and hint.pane==42 and hint.alias=="tern-ssh-"..target)
+assert(hint.production and hint.policy=="chat" and hint.route[1]=="Gateway" and hint.route[2]=="App")
+for k,v in pairs(hint) do
+    assert(({version=1,pane=1,alias=1,config=1,route=1,production=1,policy=1})[k])
+    assert(type(v)~="string" or not v:find("secret",1,true))
+end
+paneClosed({pane=43})
+assert(hints[hintPath])
+paneClosed({pane=42})
+assert(not hints[hintPath])
+timers[#timers].fn() -- expire this connection's askpass runtime
+commands.manage.run(cx)
+tabName=nil
 
 -- 9. Clear password explicitly via clearPassword
 action("edit", target)

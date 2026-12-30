@@ -1,73 +1,86 @@
 # SSH Hosts for Tern
 
-A community plugin for [Tern](https://stencil.so/tern) inspired by [Tabby](https://tabby.sh/)'s saved SSH profiles and quick connection launcher. Manage direct connections and jump hosts, test logins, and open terminal tabs from a searchable window.
-
 [简体中文](README.zh-CN.md)
 
-![SSH Hosts manager with grouped example hosts and the selected production server’s jump-host route](docs/screenshots/host-manager.png)
+Save SSH connections, test logins and open terminal tabs from a searchable list. This community plugin for [Tern](https://stencil.so/tern) takes inspiration from [Tabby](https://tabby.sh/). It uses your local OpenSSH client and supports direct connections and chains of jump hosts.
 
-## Install and use
+**New in 0.3.0** — Set a default approval policy per destination and mark production hosts. [Ask 6.0.0](https://github.com/codingxxm/tern-ask) can display the saved route and apply these settings when you open a new connection. SSH Hosts also works on its own.
 
-Install from GitHub on the desktop computer running Tern. OpenSSH must be available locally (`ssh.exe` on Windows).
+![SSH Hosts manager with grouped example hosts and a jump-host route](docs/screenshots/host-manager.png)
+
+## Install and connect
+
+Install on the desktop running Tern. Make sure OpenSSH is available locally (`ssh.exe` on Windows).
 
 ```sh
 tern plugin install https://github.com/codingxxm/tern-ssh-hosts
 tern plugin list
 ```
 
-In **Settings → Plugins**, check that SSH Hosts is enabled and **Ready**. If needed, reload with `tern plugin reload tern-ssh-hosts`.
+1. Open **Settings → Plugins** and check that SSH Hosts is enabled and **Ready**. If needed, run `tern plugin reload tern-ssh-hosts`.
+2. Press **Ctrl+Cmd+J** on macOS or **Ctrl+Alt+J** on Windows and Linux. You can also click **SSH Hosts** in the status bar.
+3. Choose **Add host**, enter a name and hostname or IP address, then choose **Save host**. The port defaults to 22. Username, group, private key file and password are optional.
+4. Select the host and press **Enter** or click **Connect**. The terminal tab takes the profile name. On the first connection, verify the host key fingerprint before accepting it.
 
-Press **Ctrl+Cmd+J** on macOS or **Ctrl+Alt+J** on Windows/Linux to open the management panel. You can also click **SSH Hosts** in Tern's status bar. Search by name, address or group, use the arrow keys to select a host, then press Enter to connect. The command palette also offers a quick picker that lists recent connections first. Shortcuts can be customized in **Settings → Keyboard**. The interface follows Tern's locale, with English and Simplified Chinese support, and adapts to the light and dark themes.
+Search by name, address, username, port, group or jump host. Use **↑** and **↓** to select a result. The command palette’s **SSH Hosts · Quick connect** lists up to five recent connections first. Customize shortcuts in **Settings → Keyboard**. The interface follows Tern’s light or dark theme and supports English and Simplified Chinese.
 
 ## Manage connections
 
-- **Add and edit:** Save a name, host address, SSH port, username, optional private key path, and optional password. Organize hosts using groups.
-- **Keychain passwords:** Passwords are stored in your operating system's secure storage via Tern's `tern.secrets` API (macOS Login Keychain, Windows Credential Manager, Linux Secret Service) and are never written to plain `kv.json` or SSH config files. Leaving the password field empty while editing preserves the saved password; use **Clear** to remove it, or delete the host to clean up its keychain entry automatically.
-- **Direct SSH:** Select the direct connection mode for a host you can reach from your own computer.
-- **Jump hosts:** Mark a saved host as a jump host and select it in another host's connection settings. Both the jump host and the destination use their own saved keys or keychain passwords. Multiple jump hosts can be chained.
-- **Connection sharing:** Enabled by default on macOS and Linux (`ControlMaster auto`, short `0700` `ControlPath`, `ControlPersist 10m`) so opening additional tabs to the same host or running helper tools such as `tern-ask` reuses the existing OpenSSH master connection without re-authenticating. Can be toggled off per host if a server restricts multiplexed sessions.
-- **Connect:** Choose a saved host to open a terminal tab named after its profile. On macOS and Linux, saved passwords are supplied automatically via OpenSSH `SSH_ASKPASS` (`SSH_ASKPASS_REQUIRE=force`) without external tools such as `sshpass`.
-- **Test:** Run a connection and authentication check with a timeout and without reusing existing multiplexed sockets (`ControlMaster no`, `ControlPath none`). On macOS and Linux, hops with saved passwords are also verified via `SSH_ASKPASS`; hosts that require interactive passwords, key passphrases, or first-time host key confirmation need **Connect**.
-- **Delete:** Remove saved connection profiles from the local list and delete any associated password from the system keychain.
+- **Direct and jump connections.** For a reachable host, keep **Direct connection**. To reach an internal server through a gateway, save the gateway with **Use as a jump host** enabled. Then edit the server and select the gateway under **Connect via**. Each hop can use its own key or saved password.
+- **Passwords.** Leave the password field blank when editing to keep the saved password. Choose **Clear** and save to remove it. Deleting a host also requests removal of its password from the system keychain. Change any routes that depend on a jump host before deleting it.
+- **Connection sharing.** On macOS and Linux, **Share SSH connections** is on by default. Additional tabs and tools such as Ask can reuse an existing OpenSSH connection. Disable it per host if the server limits concurrent sessions.
+- **Test connection.** The test makes a fresh login on every hop and runs `exit 0` with a timeout. It requires trusted host keys. If a step needs interactive authentication, such as a private key passphrase or a one-time code, use **Connect**.
 
-![Editing an example SSH host with its group, address, key and jump host settings](docs/screenshots/edit-host.png)
+![Editing the jump route, connection sharing, Production flag and Ask default for Orders API](docs/screenshots/edit-host.png)
 
-## How it works
+## Use with Ask 6.0.0
 
-SSH Hosts uses the computer's existing OpenSSH client and supplies a separate configuration file with `ssh -F`. Tern opens the terminal locally, using its native `tern ssh` wrapper on macOS and Linux or `ssh.exe` on Windows. The connection references an immutable snapshot containing the SSH jump chain, any identity key paths, and (for non-test POSIX connections with sharing enabled) `ControlMaster` settings. Each jump is implemented with OpenSSH standard input/output forwarding (`ssh -W`). Editing a saved profile does not change the route of an existing terminal.
+Edit the **destination** profile, select **Ask default**, save it and open a **new connection through SSH Hosts**. Existing tabs keep their original route and settings. In the new terminal, open Ask with **Cmd+Enter** on macOS or **Ctrl+Alt+A** on Windows and Linux.
 
-Profile metadata lives in Tern's local KV store and never contains passwords. Saved passwords live only in the system keychain (`tern.secrets`). When connecting or testing on macOS or Linux with saved passwords, the plugin creates a short-lived `0700` runtime directory, writes one-time `0600` per-hop credential files via stdin under `umask 077`, and launches OpenSSH with `SSH_ASKPASS` and `SSH_ASKPASS_REQUIRE=force` — passwords never appear in command-line arguments (`ps`), `kv.json`, or `ssh-*.config`. Each hop's credential file is deleted immediately after OpenSSH reads it, and the runtime directory is cleaned up when a test ends, on timer expiry, or on plugin unload.
+| Ask default | What happens when you open Ask |
+| --- | --- |
+| **Ask each time** | The default for new profiles and profiles upgraded from earlier versions. Review each suggested command before it runs. |
+| **Allow limited queries** | On macOS and Linux, Ask must first identify the SSH process and successfully probe the background connection. Only the exact queries listed below can run automatically. |
+| **Chat only** | Ask opens without command tools and skips the automatic SSH probe. |
 
-For non-test connections on macOS and Linux, `ControlPath` uses a compact user-private `0700` directory under `/tmp` (or a short `$XDG_RUNTIME_DIR` on Linux) with a route hash and `%C` so the expanded Unix domain socket path stays well below macOS's 104-byte `sun_path` limit. Connection tests always force `ControlMaster no` and `ControlPath none` to prevent false positives from already-open connections.
+Ask 6.0.0 allows exactly `pwd`, `date`, `whoami`, `id`, `uname`, `uname -s` and `uname -a` under limited approval. Additional flags, pipes and compound commands require review.
 
-The plugin uses OpenSSH's normal host key verification and local authentication mechanisms, including SSH agent and identity keys. On first connection to an unknown host (`StrictHostKeyChecking ask`), the askpass helper routes host key confirmation, private key passphrase, and 2FA/OTP prompts back to `/dev/tty` in the terminal instead of sending a saved password; connection tests enforce `StrictHostKeyChecking yes` and require the host key to be trusted first. Enter actual hostnames or IP addresses when creating profiles, because this plugin's independent configuration does not inherit aliases or custom options from `~/.ssh/config`. `~/.ssh/config` remains untouched, and no remote agent installation is required.
+**Production** shows a warning and disables limited queries and session-wide automatic approval for the matched destination. Enabling it resets **Allow limited queries** to **Ask each time**. The destination supplies the policy, even when the route includes jump hosts.
 
-On Windows, OpenSSH does not support Unix domain socket `ControlMaster` directives, so connection sharing lines are omitted from generated snapshots, and saved-password auto-fill via `SSH_ASKPASS` falls back to interactive terminal password entry.
+Check the displayed target before approving. For example, `Edge gateway → Orders API` shows the saved route. Ask labels the hostname reported by SSH separately. If the route is missing, check both plugin versions and open a fresh connection from SSH Hosts. A manual `/ssh` binding in Ask does not inherit the saved profile’s policy.
 
-The plugin data directory retains configuration snapshots after profile edits or deletion so existing terminals can keep using their original SSH routes. These files contain connection addresses, usernames, and identity file paths (never passwords). Once all related terminals have closed, unused `ssh-*.config` snapshots may be removed from that directory.
+## How connections and data are handled
+
+- **OpenSSH.** Tern launches `tern ssh` on macOS and Linux or `ssh.exe` on Windows. Each connection uses a separate `ssh -F` configuration snapshot. Jumps use `ssh -W` forwarding. Enter actual hostnames or addresses because the plugin leaves `~/.ssh/config` untouched and does not inherit its aliases or options. No remote agent is required.
+- **Profiles.** Tern stores profile metadata locally. Configuration snapshots can contain addresses, usernames and identity file paths. Editing or deleting a profile leaves previous snapshots available to existing terminals. After closing all related tabs, you can remove unused `ssh-*.config` files from the plugin data directory.
+- **Passwords.** SSH Hosts uses `tern.secrets` for persistent storage. Passwords stay out of `kv.json`, SSH configuration files and command arguments. On macOS and Linux, a helper uses `SSH_ASKPASS_REQUIRE=force` and `SSH_ASKPASS` for saved passwords during connections and tests. It receives passwords via standard input and creates one-time files with mode `0600` inside a private `0700` directory under `umask 077`. Each file is removed when read. Cleanup also runs after a test, on timer expiry or when the plugin unloads. Interactive prompts such as host key confirmation go to the terminal. Windows users enter passwords interactively.
+- **OpenSSH sharing.** On macOS and Linux, shared connections use `ControlMaster auto` and `ControlPersist 10m`. The socket path combines a route hash and `%C` in a private directory under `/tmp` or a suitable Linux `$XDG_RUNTIME_DIR`. The short path accommodates macOS socket limits. Tests set `ControlMaster no` and `ControlPath none` on every hop. SSH Hosts omits sharing settings for normal Windows connections.
+- **Ask metadata.** SSH Hosts writes `ask-pane-<id>.json` in its local data directory when it opens a terminal. This file contains the format version, pane ID, generated SSH alias, configuration filename, route display names, production flag and default policy. This file omits passwords and key data. Keep secrets out of display names. Ask checks the pane, alias and configuration path against the running process. SSH Hosts attempts to remove the file when the pane closes.
 
 ## Upgrade and uninstall
 
-Run the following command to update an installed copy from GitHub.
+To upgrade an installed copy from GitHub, run
 
 ```sh
 tern plugin install https://github.com/codingxxm/tern-ssh-hosts --force
 ```
 
-Uninstall with the following command.
-
-```sh
-tern plugin remove tern-ssh-hosts
-```
+To uninstall, run `tern plugin remove tern-ssh-hosts`.
 
 ## Development
 
-Verified on macOS with Tern 1.0.3 and OpenSSH 10.2p1. Windows command generation and POSIX/Windows branching are covered by offline tests, while Windows and Linux desktop behavior still needs real-environment testing.
-
-Install a local checkout with `tern plugin install "$PWD"`. Run the offline tests from the repository root with Lua 5.4 and a POSIX shell.
+Install a local checkout with `tern plugin install "$PWD"`. From the repository root, run the offline tests with Lua 5.4 and a POSIX shell.
 
 ```sh
 for test in tests/*.lua; do lua "$test" || exit 1; done
 ```
 
-[MIT License](LICENSE) · An independent community plugin for Tern.
+To test the integration on macOS, place the [Ask checkout](https://github.com/codingxxm/tern-ask) in `../tern-ask`. Run this command from the SSH Hosts repository with Python 3 and Tern 1.0.7.
+
+```sh
+python3 ../tern-ask/tests/sshhosts_e2e.py "$(mktemp -d)" "$PWD"
+```
+
+The test loads both plugins in an isolated Tern session and uses simulated SSH and model responses. It checks the route, production warning and approval flow in both themes. Windows command generation and platform-specific behavior have offline coverage. Windows and Linux desktop testing remains pending.
+
+[MIT License](LICENSE) · Independent community plugin for Tern.

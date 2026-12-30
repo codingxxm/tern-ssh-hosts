@@ -40,7 +40,9 @@ assert(#p.load() == 1)
 -- Backward compatibility: legacy records lacking hasPassword/multiplex load cleanly.
 data[1].hasPassword = nil
 data[1].multiplex = nil
+data[1].askPolicy, data[1].production = nil, nil
 local legacyLoaded = assert(p.load())
+assert(legacyLoaded[1].production == false and legacyLoaded[1].askPolicy == "ask")
 assert(legacyLoaded[1].hasPassword == false and legacyLoaded[1].multiplex == true)
 
 -- prepareSave validates and allocates an ID without touching KV.
@@ -96,6 +98,7 @@ for _, case in ipairs({
     {"bastion", "true", "invalid_bastion"},
     {"hasPassword", "yes", "invalid_has_password"},
     {"multiplex", "no", "invalid_multiplex"},
+    {"askPolicy", "all", "invalid_policy"}, {"production", "yes", "invalid_policy"},
 }) do
     local draft = {name = "Bad", host = "localhost", port = 22}
     draft[case[1]] = case[2]

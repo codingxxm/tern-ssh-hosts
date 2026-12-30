@@ -27,6 +27,8 @@ local labels = {
         route = "Connection route", jumpvia = "Connect via", bastion = "Use as a jump host",
         bastionhint = "Other profiles can select this host in their connection route.",
         multiplex = "Share SSH connections",
+        production = "Production", prodhint = "Show a production warning. Restricted auto-approval is unavailable by default.",
+        askpolicy = "Ask default", ask = "Ask each time", restricted = "Allow limited queries", chat = "Chat only",
         multiplexhint = "Reuse one OpenSSH master connection (10 min) for new tabs and tools on macOS/Linux.",
         muxlabel = "Connection sharing", muxon = "Enabled (10 min)", muxoff = "Disabled", muxwindows = "macOS / Linux only",
         identityhint = "Optional. Use a private key, a saved password below, or leave both empty for OpenSSH defaults / interactive login.",
@@ -59,6 +61,8 @@ local labels = {
         route = "连接方式", jumpvia = "通过跳板机连接", bastion = "设为跳板机",
         bastionhint = "其他主机可以选择这台主机作为跳板机。",
         multiplex = "启用 SSH 连接复用",
+        production = "生产环境", prodhint = "显示生产环境警告，不能默认自动批准查询。",
+        askpolicy = "Ask 默认权限", ask = "逐条确认", restricted = "受限自动执行", chat = "仅对话",
         multiplexhint = "在 macOS/Linux 上复用主连接（10 分钟），新标签页和辅助工具免重连。",
         muxlabel = "连接复用", muxon = "已启用（10 分钟）", muxoff = "已关闭", muxwindows = "仅支持 macOS / Linux",
         identityhint = "选填。可使用私钥或下方保存的密码，也可均留空以使用 OpenSSH 默认密钥或终端交互登录。",
@@ -205,8 +209,9 @@ local function showProfileList(parent, w, visible, active)
             local addr = address(p)
             kit.el(info, "address", "div", {class="sh-address sh-muted", text=addr, title=addr})
             local jump = find(p.jump)
-            if jump or p.bastion then
+            if jump or p.bastion or p.production then
                 local badges = node(item, "badges", "div", "sh-row-badges")
+                if p.production then statusChip(badges, "production", w.production, "sh-production") end
                 if jump then statusChip(badges, "route", w.viaShort, "sh-route", w.via .. " " .. jump.name) end
                 if p.bastion then statusChip(badges, "bastion", w.jump, "sh-bastion") end
             end
@@ -239,6 +244,7 @@ local function showDetails(parent, w, p)
     local lead = node(parent, "profile-title", "div", "sh-profile-title")
     local title = node(lead, "title-line", "div", "sh-profile-heading")
     node(title, "title", "h2", "sh-detail-name", p.name)
+    if p.production then statusChip(title, "production", w.production, "sh-production") end
     if p.bastion then statusChip(title, "bastion", w.jump, "sh-bastion") end
     local addr = address(p)
     kit.el(lead, "address", "div", {class="sh-address sh-muted", text=addr, title=addr})
@@ -264,6 +270,7 @@ local function showDetails(parent, w, p)
         muxText = p.multiplex ~= false and w.muxon or w.muxoff
     end
     fact(details, "multiplex", w.muxlabel, muxText)
+    fact(details, "policy", w.askpolicy, w[p.askPolicy] or w.ask)
 
     local testPanel = node(parent, "test-panel", "section", "sh-card")
     local line = node(testPanel, "line", "div", "sh-test-line")
@@ -383,6 +390,16 @@ local function showForm(parent, w, f)
     local mux = node(form, "multiplex", "div", "sh-switch-field")
     kit.switch(mux, "switch", {}, f.multiplex ~= false,
         function(ui, on) send(ui, "field:multiplex", on and "1" or "0") end, w.multiplex, w.multiplexhint)
+
+    local prod = node(form, "production", "div", "sh-switch-field")
+    kit.switch(prod, "switch", {}, f.production == true,
+        function(ui, on) send(ui, "field:production", on and "1" or "0") end, w.production, w.prodhint)
+    local policy = node(form, "policy", "div", "sh-form-field")
+    node(policy, "label", "div", "sh-field-label", w.askpolicy)
+    local choices = {{id="ask", label=w.ask}, {id="chat", label=w.chat}}
+    if not f.production then table.insert(choices, {id="restricted", label=w.restricted}) end
+    kit.select(policy, "select", {class="sh-select", ["aria-label"]=w.askpolicy}, choices, f.askPolicy or "ask",
+        function(ui, id) send(ui, "field:askPolicy", id) end)
 
     local foot = node(parent, "form-foot", "div", "sh-form-foot")
     button(foot, "cancel", w.cancel, "cancel", "", nil, model.saving)

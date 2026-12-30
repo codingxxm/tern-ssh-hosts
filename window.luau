@@ -7,6 +7,7 @@ local mountId = "manager"
 local selectedFormFields = {
     name=true, host=true, port=true, user=true, group=true, identity=true,
     jump=true, bastion=true, multiplex=true, password=true, clearPassword=true,
+    production=true, askPolicy=true,
 }
 local model
 local results, running, connecting = {}, {}, {}
@@ -220,6 +221,23 @@ local function nameConnectionTab(cx, pane, name, retries)
     end
 end
 
+-- Ask checks this local hint against its source pane's live ssh argv. Publish
+-- only the labels and defaults of this connection, never the profile itself.
+local function hintPath(pane)
+    return tern.plugin.data .. "/ask-pane-" .. string.format("%.0f", pane) .. ".json"
+end
+
+local function publishHint(pane, launch)
+    local names = {}
+    for i = #launch.chain, 1, -1 do table.insert(names, launch.chain[i].name) end
+    local p = launch.chain[1]
+    local hint = {
+        version=1, pane=pane, alias=launch.alias, config=launch.path:gsub("\\", "/"):match("([^/]+)$"),
+        route=tern.json.array(names), production=p.production, policy=p.askPolicy,
+    }
+    tern.fs.write(hintPath(pane), tern.json.encode(hint))
+end
+
 local function finishConnect(cx, p, launch, runDir)
     -- A Tern Remote window may point at another machine. Always launch
     -- ordinary SSH on the local computer holding the profiles and keys.
@@ -236,6 +254,7 @@ local function finishConnect(cx, p, launch, runDir)
             releaseRunDir(runDir)
         end)
     end
+    if not pcall(publishHint, pane, launch) then cx:toast("warning", t("hint_failed")) end
     local named = pcall(nameConnectionTab, cx, pane, p.name, 8)
     if not named then cx:toast("warning", t("tab_name_failed")) end
     closeManager()
@@ -483,6 +502,7 @@ local function emptyForm()
     return {
         id="", name="", host="", port="22", user="", group="", identity="",
         jump="", bastion=false, multiplex=true, hasPassword=false,
+        production=false, askPolicy="ask",
         password="", clearPassword=false,
     }
 end
@@ -527,6 +547,7 @@ local function saveForm(cx)
         jump = form.jump,
         bastion = form.bastion == true,
         multiplex = form.multiplex ~= false,
+        production = form.production, askPolicy = form.askPolicy,
         hasPassword = nextHasPassword,
     }
 
@@ -669,8 +690,9 @@ local function event(ev, cx)
         if saving then return end
         local field = op:sub(7)
         if not selectedFormFields[field] then return end
-        if field == "bastion" or field == "multiplex" then
+        if field == "bastion" or field == "multiplex" or field == "production" then
             model.form[field] = value == "1"
+            if model.form.production and model.form.askPolicy == "restricted" then model.form.askPolicy = "ask" end
         elseif field == "clearPassword" then
             model.form.clearPassword = value == "1"
             if model.form.clearPassword then model.form.password = "" end
@@ -781,6 +803,12 @@ end
 sync()
 tern.on("window_start", sync)
 tern.on("focus", sync)
+tern.on("pane_closed", function(ev)
+    pcall(function()
+        local path = hintPath(ev.pane)
+        if tern.fs.exists(path) and tern.fs.read(path, 8192) then tern.fs.remove(path) end
+    end)
+end)
 tern.on("unload", function()
     closeManager()
     cleanupAllRunDirs()

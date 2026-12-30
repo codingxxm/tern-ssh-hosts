@@ -1,69 +1,86 @@
 # Tern SSH 主机管理
 
-面向 [Tern](https://stencil.so/tern) 的社区插件，参考 [Tabby](https://tabby.sh/) 的连接配置与快捷选择方式。通过可搜索的窗口管理直连主机和跳板机、测试连接和打开终端标签页。
-
 [English](README.md)
 
-## 安装与使用
+保存 SSH 连接、测试登录，搜索主机后直接打开终端标签页。这个 [Tern](https://stencil.so/tern) 社区插件参考了 [Tabby](https://tabby.sh/) 的主机管理方式，使用本机 OpenSSH 客户端，支持直连和多级跳板。
 
-在运行 Tern 的桌面电脑上从 GitHub 安装插件。本机需要已有 OpenSSH 客户端（Windows 上为 `ssh.exe`）。
+**0.3.0 新增**　可以按目标主机设置默认审批方式，标记生产环境。通过 SSH 主机新建连接后，[Ask 6.0.0](https://github.com/codingxxm/tern-ask/blob/main/README.zh-CN.md) 可以显示连接路径并应用这些设置。SSH 主机也可单独使用。
+
+![SSH 主机管理面板中的分组和跳板路径示例](docs/screenshots/host-manager.png)
+
+## 安装并连接
+
+在运行 Tern 的桌面电脑上安装插件。请确认本机已安装 OpenSSH 客户端，Windows 上为 `ssh.exe`。
 
 ```sh
 tern plugin install https://github.com/codingxxm/tern-ssh-hosts
 tern plugin list
 ```
 
-打开 **设置 → 插件**，确认 SSH 主机已启用且状态为就绪。如果需要重新加载，执行 `tern plugin reload tern-ssh-hosts`。
+1. 打开 **设置 → 插件**，确认「SSH 主机」已启用且状态为「就绪」。如需重新加载，可执行 `tern plugin reload tern-ssh-hosts`。
+2. 在 macOS 上按 **⌃⌘J**，在 Windows 或 Linux 上按 **Ctrl+Alt+J**。也可点击状态栏中的「SSH 主机」。
+3. 点击「添加主机」，填写名称、主机名或 IP 地址，然后点「保存主机」。端口默认为 22。用户名、分组、私钥文件和密码均可选填。
+4. 选择主机，按回车或点击「连接」。新终端标签页以主机配置名称命名。首次连接时，请先核对主机密钥指纹再确认。
 
-在 macOS 上按 **⌃⌘J**，或在 Windows/Linux 上按 **Ctrl+Alt+J**，即可打开管理面板。也可以点击 Tern 状态栏中的 **SSH 主机**。可按名称、地址或分组搜索，使用上下方向键选择主机并按回车连接。命令面板还提供快捷连接入口，优先显示最近连接的主机。快捷键可在 **设置 → 键盘** 中自定义。界面随 Tern 的语言设置切换中英文，适配深色和浅色主题。
+可按名称、地址、用户名、端口、分组或跳板机搜索，用 **↑** 和 **↓** 选择结果。命令面板中的「SSH 主机 · 快速连接」会优先显示最近使用的最多 5 个连接。快捷键可在 **设置 → 键盘** 中自定义。界面支持简体中文和英文，跟随 Tern 的深浅色主题。
 
 ## 管理连接
 
-- **新建和编辑**：填写连接名称、主机地址、SSH 端口、用户名、可选的身份密钥路径及可选密码，使用分组整理主机。
-- **钥匙串保存密码**：密码通过 Tern 原生 `tern.secrets` 接口存入系统安全凭据库（macOS 登录钥匙串、Windows 凭据管理器、Linux Secret Service），绝不明文写入 `kv.json` 或 SSH 配置文件。编辑主机时密码留空保持不变，可显式点击**清除**移除，删除主机时同步清理钥匙串中的对应凭据。
-- **直连 SSH**：对于本机可直接访问的服务器，选择直连方式。
-- **跳板机**：将已保存的主机标记为跳板机，并在另一台主机的连接设置中选用它。跳板机和目标主机各自使用独立的私钥或钥匙串密码，支持多级跳转与混合认证。
-- **连接复用**：在 macOS 与 Linux 上默认启用 OpenSSH 连接复用（`ControlMaster auto`、`0700` 短路径 `ControlPath`、`ControlPersist 10m`），二次打开同一主机标签页或配合 `tern-ask` 等工具执行远端命令时可直接复用已有主连接、免重输密码；如个别服务器限制多会话，可按主机单独关闭。
-- **连接**：选择保存的主机，即可从本机打开以主机名称命名的 SSH 标签页。在 macOS 与 Linux 上，已保存密码通过 OpenSSH 原生 `SSH_ASKPASS`（`SSH_ASKPASS_REQUIRE=force`）自动填充，无需安装 `sshpass`。
-- **测试**：执行带超时的连接与认证检测，且强制禁用连接复用（`ControlMaster no`、`ControlPath none`）以避免假阳性。在 macOS 与 Linux 上，已保存密码的节点也会通过 `SSH_ASKPASS` 实际校验认证；未保存密码、需要密钥口令或首次确认主机密钥时，请使用正常连接流程完成交互认证。
-- **删除**：从本机保存的连接列表中移除主机配置，并同步清理系统钥匙串中保存的密码。
+- **直连和跳板机。** 本机可直接访问的服务器保留「直接连接」即可。若需经网关访问内网服务器，先在网关配置中开启「设为跳板机」并保存，再编辑目标服务器，在「通过跳板机连接」中选择该网关。每一跳均可单独使用私钥或已保存的密码。
+- **密码。** 编辑时留空会保留原密码。要移除密码，点击「清除」并保存。删除主机时，插件也会请求移除系统钥匙串中的对应密码。若要删除仍被使用的跳板机，请先修改依赖它的连接。
+- **连接复用。** macOS 和 Linux 默认开启「启用 SSH 连接复用」。新标签页和 Ask 等工具可以复用已有的 OpenSSH 连接。如果服务器限制并发会话，可按主机关闭此选项。
+- **测试连接。** 插件会逐跳重新登录并在目标上执行 `exit 0`，超时后结束测试。测试要求各跳主机密钥已受信任。如果需要输入私钥口令、一次性验证码等，请使用「连接」。
 
-## 工作机制
+![为 Orders API 设置跳板路径、连接复用、生产环境和 Ask 默认权限](docs/screenshots/edit-host.png)
 
-插件使用本机已有的 OpenSSH 客户端，通过 `ssh -F` 指定独立的 SSH 配置文件。Tern 在本机打开终端，macOS 和 Linux 使用 Tern 的原生 `tern ssh` 封装，Windows 使用 `ssh.exe`。连接引用包含对应跳板链、身份密钥路径以及（非测试 POSIX 连接且开启复用时）`ControlMaster` 参数的不可变配置快照，各级跳板通过 OpenSSH 的标准输入输出转发（`ssh -W`）连接。编辑已保存的主机配置不会改变现有终端的连接路径。
+## 配合 Ask 6.0.0 使用
 
-主机元数据保存在本机 KV 存储中，不包含任何密码；密码仅存于系统钥匙串（`tern.secrets`）。在 macOS 和 Linux 上使用已保存密码连接或测试时，插件在 `umask 077` 下创建临时 `0700` 运行目录，通过标准输入写入 `0600` 一次性逐跳凭据文件，并通过 `SSH_ASKPASS` 与 `SSH_ASKPASS_REQUIRE=force` 供 OpenSSH 读取——密码不会出现在命令行参数（`ps`）、`kv.json` 或 `ssh-*.config` 中。每一跳的凭据文件被读取后立即删除，运行目录会在测试结束、定时器到期或插件卸载时清理。
+编辑**目标主机**，在「Ask 默认权限」中选择策略，保存后**从 SSH 主机重新建立连接**。已打开的标签页会沿用原有路径和设置。在新终端中，macOS 按 **⌘Enter** 打开 Ask，Windows 和 Linux 按 **Ctrl+Alt+A**。
 
-非测试模式下，macOS 与 Linux 的 `ControlPath` 使用位于 `/tmp`（或 Linux 上较短的 `$XDG_RUNTIME_DIR`）下的用户私有 `0700` 短目录，搭配路由哈希与 `%C`，确保展开后的 Unix 域套接字路径远低于 macOS 的 104 字节上限。连接测试始终强制设置 `ControlMaster no` 和 `ControlPath none`，避免误复用已有连接。
+| Ask 默认权限 | 打开 Ask 时的行为 |
+| --- | --- |
+| 逐条确认 | 新建配置和旧版升级后的默认值。执行前逐条审阅建议的命令。 |
+| 受限自动执行 | 仅限 macOS 和 Linux。Ask 必须先识别 SSH 进程并成功探测后台通道，才会自动执行下方列出的完整命令。 |
+| 仅对话 | Ask 不启用命令执行工具，跳过自动 SSH 探测。 |
 
-连接使用 OpenSSH 正常的主机密钥校验与本地认证机制，支持 SSH Agent 和身份密钥。首次连接尚未信任的主机（`StrictHostKeyChecking ask`）或遇到私钥口令、二次验证提示时，askpass 辅助脚本不会误填主机密码，而是将提示转回终端 `/dev/tty` 由用户交互确认；连接测试强制 `StrictHostKeyChecking yes`，首次连接请先通过**连接**信任主机指纹。新建配置时请填写真实的主机名或 IP 地址，插件的独立配置不会继承 `~/.ssh/config` 中的别名和自定义参数。用户已有的 `~/.ssh/config` 保持原样，远端无需安装 Agent。
+Ask 6.0.0 的受限自动执行仅接受 `pwd`、`date`、`whoami`、`id`、`uname`、`uname -s` 和 `uname -a`。添加其他参数、使用管道或组合命令仍需确认。
 
-在 Windows 平台上，OpenSSH 不支持 Unix 域套接字 `ControlMaster` 指令，因此生成配置时会自动跳过相关参数；已保存密码的 `SSH_ASKPASS` 自动填充目前仅支持 macOS 与 Linux，Windows 上会回退为在终端内手动输入密码。
+开启「**生产环境**」后，Ask 会为匹配到的目标显示警告，并禁用「受限自动」和「本次会话全部允许」。此前若选择了「受限自动执行」，开启生产标记会将其重置为「逐条确认」。即使途经多台跳板机，权限策略也取自最终的目标主机。
 
-编辑或删除主机后，插件的数据目录仍会保留旧的 SSH 配置快照，以供已经打开的终端使用。快照仅包含连接地址、用户名与密钥文件路径（不含密码）。相关终端全部关闭后，可以清理该目录中不再使用的 `ssh-*.config` 文件。
+审批前请核对执行目标。例如，`Edge gateway → Orders API` 表示保存的连接路径，Ask 会单独标明 SSH 探测返回的主机名。若路径未显示，请检查两个插件的版本，并从 SSH 主机打开新连接。在 Ask 中使用 `/ssh` 手动指定的目标不会继承已保存配置的权限。
 
-## 更新和卸载
+## 连接机制与数据存储
 
-从 GitHub 更新已安装的插件，执行以下命令。
+- **OpenSSH。** Tern 在 macOS 和 Linux 上使用 `tern ssh`，在 Windows 上使用 `ssh.exe`。每个连接都通过 `ssh -F` 指定独立配置快照，逐跳使用 `ssh -W` 转发。插件保留 `~/.ssh/config` 原样，不继承其中的别名和选项，因此请填写真实主机名或地址。远端无需安装 Agent。
+- **主机配置。** Tern 在本机保存主机元数据。配置快照可能包含地址、用户名和私钥文件路径。编辑或删除主机后，旧快照仍可供现有终端使用。关闭相关标签页后，可从插件数据目录清理不再使用的 `ssh-*.config` 文件。
+- **密码。** SSH 主机使用 `tern.secrets` 持久保存密码。密码不会写入 `kv.json`、SSH 配置或命令行参数。macOS 和 Linux 上，连接与测试通过 `SSH_ASKPASS_REQUIRE=force` 和 `SSH_ASKPASS` 使用已保存的密码。辅助程序从标准输入接收密码，在 `umask 077` 下创建私有目录（`0700`）和逐跳使用的一次性文件（`0600`）。文件读取后立即删除，测试结束、定时器到期或插件卸载时也会清理。主机密钥确认等交互提示会转回终端。Windows 用户需在终端手动输入密码。
+- **OpenSSH 连接复用。** macOS 和 Linux 上启用复用时，配置使用 `ControlMaster auto` 和 `ControlPersist 10m`。套接字路径由路由哈希和 `%C` 组成，放在 `/tmp` 或 Linux 上合适的 `$XDG_RUNTIME_DIR` 下的私有目录中。短路径用于适配 macOS 的套接字路径限制。连接测试逐跳使用 `ControlMaster no` 和 `ControlPath none`。Windows 上的普通连接不写入复用设置。
+- **Ask 联动数据。** 每次打开终端时，SSH 主机会在本机插件数据目录写入 `ask-pane-<id>.json`。文件包含格式版本、窗格 ID、生成的 SSH 别名、配置文件名、连接路径上的显示名称、生产标记和默认权限，不包含密码或密钥。请勿在显示名称中填写敏感信息。Ask 会根据运行中的进程核对窗格、别名和配置路径。窗格关闭时，SSH 主机会尝试删除该文件。
+
+## 更新与卸载
+
+从 GitHub 更新已安装的插件，可执行以下命令。
 
 ```sh
 tern plugin install https://github.com/codingxxm/tern-ssh-hosts --force
 ```
 
-卸载插件时执行以下命令。
+要卸载插件，执行 `tern plugin remove tern-ssh-hosts`。
 
-```sh
-tern plugin remove tern-ssh-hosts
-```
+## 开发与测试
 
-## 开发
-
-已在 macOS 的 Tern 1.0.3 与 OpenSSH 10.2p1 上验证。Windows 命令生成与跨平台分支已有离线测试覆盖，Windows 和 Linux 桌面环境仍有待实机验证。
-
-在本地源码目录执行 `tern plugin install "$PWD"` 安装开发版。使用 Lua 5.4 和 POSIX shell，在仓库根目录运行离线测试。
+在本地源码目录执行 `tern plugin install "$PWD"` 安装开发版。使用 Lua 5.4 和 POSIX Shell，在仓库根目录运行离线测试。
 
 ```sh
 for test in tests/*.lua; do lua "$test" || exit 1; done
 ```
 
-[MIT 许可证](LICENSE) · Tern 的独立社区插件。
+在 macOS 上验证两个插件的联动时，将 [Ask 源码](https://github.com/codingxxm/tern-ask) 放在 `../tern-ask`，使用 Python 3 和 Tern 1.0.7，从 SSH 主机仓库根目录执行以下命令。
+
+```sh
+python3 ../tern-ask/tests/sshhosts_e2e.py "$(mktemp -d)" "$PWD"
+```
+
+联动测试在隔离的 Tern 会话中加载两个插件，模拟 SSH 连接和模型回复，分别以深浅色主题验证连接路径、生产环境警告和审批流程。Windows 命令生成和跨平台分支已有离线测试覆盖，Windows 和 Linux 桌面环境仍待实机验证。
+
+[MIT 许可证](LICENSE) · Tern 独立社区插件。

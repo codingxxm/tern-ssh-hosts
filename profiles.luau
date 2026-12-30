@@ -116,11 +116,17 @@ local function normalize(draft)
     if draft.bastion ~= nil and type(draft.bastion) ~= "boolean" then return nil, "invalid_bastion" end
     if draft.hasPassword ~= nil and type(draft.hasPassword) ~= "boolean" then return nil, "invalid_has_password" end
     if draft.multiplex ~= nil and type(draft.multiplex) ~= "boolean" then return nil, "invalid_multiplex" end
+    if draft.production ~= nil and type(draft.production) ~= "boolean" then return nil, "invalid_policy" end
+    local policy = draft.askPolicy
+    if policy == nil then policy = "ask" end
+    if policy ~= "ask" and policy ~= "restricted" and policy ~= "chat" then return nil, "invalid_policy" end
+    if draft.production and policy == "restricted" then policy = "ask" end
     local record = {
         id = draft.id, name = name, host = hostname, user = user, port = port,
         group = group, identity = identity, jump = jump, bastion = draft.bastion == true,
         hasPassword = draft.hasPassword == true,
         multiplex = draft.multiplex ~= false,
+        production = draft.production == true, askPolicy = policy,
     }
     if type(draft.lastUsed) == "number" and draft.lastUsed >= 0 and draft.lastUsed < math.huge then
         record.lastUsed = draft.lastUsed

@@ -15,6 +15,8 @@
   "storage_error": "无法读取或保存本机的 SSH 主机配置。",
   "config_error": "无法准备 OpenSSH 配置。",
   "connect_failed": "无法打开本机 SSH 终端。",
+  "hint_failed": "终端已打开，但未能向 Ask 提供主机名称和审批偏好。",
+  "invalid_policy": "生产环境标记或 Ask 审批偏好无效。",
   "recent_failed": "终端已打开，但无法保存最近连接记录。",
   "ui_failed": "无法打开 SSH 主机管理器。",
   "testing": "正在测试 SSH 登录…",

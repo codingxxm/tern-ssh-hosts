@@ -152,6 +152,7 @@
     background: var(--fill-2);
 }
 .sh-bastion, .sh-route { background: var(--accent-tint); color: var(--accent-ink); }
+.sh-production { background: var(--bad-tint); color: var(--bad-ink); }
 .sh-state { flex: none; height: 7px; width: 7px; border-radius: 50%; background: var(--t4); }
 .sh-state-running { background: var(--live); }
 .sh-state-ok { background: var(--ok); }

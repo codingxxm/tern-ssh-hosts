@@ -1,7 +1,7 @@
 schema = 1
 id = "tern-ssh-hosts"
 name = "SSH Hosts"
-version = "0.2.0"
+version = "0.3.0"
 icon = "server"
 description = "Manage SSH profiles and jump hosts with keychain passwords, OpenSSH connection sharing, and connection tests."
 window = "window.luau"
